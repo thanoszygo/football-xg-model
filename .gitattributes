@@ -1,0 +1,2 @@
+# Store text files with LF line endings on every OS, so Windows and Linux CI agree.
+* text=auto eol=lf

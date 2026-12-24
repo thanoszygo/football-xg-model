@@ -1,0 +1,68 @@
+# Single file for project metadata, dependencies and tool configuration (PEP 621).
+# Exact versions of every package are pinned in uv.lock, which is generated and committed.
+
+[project]
+name = "football-xg"
+version = "0.1.0"
+description = "Building and evaluating an Expected Goals (xG) model on StatsBomb Open Data"
+readme = "README.md"
+license = "MIT"
+# Upper bound: a new Python minor version should be an explicit, tested upgrade.
+requires-python = ">=3.13,<3.14"
+# Runtime dependencies are added step by step with `uv add <pkg>`, only when first used.
+dependencies = [
+    "interpret-core>=0.7.8",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "mplsoccer>=1.8.1",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "requests>=2.34.2",
+    "scikit-learn>=1.10.0",
+    "scipy>=1.18.1",
+    "statsbombpy>=1.22.0",
+    "statsmodels>=0.15.0",
+    "xgboost>=3.4.1",
+]
+
+# Tools needed to develop the project, not to use it (PEP 735). `uv sync` installs them.
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "nbconvert>=7.18.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# src layout: the package lives in src/football_xg and must be installed to be imported.
+[tool.hatch.build.targets.wheel]
+packages = ["src/football_xg"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", # pycodestyle + pyflakes: style and real errors (unused imports, undefined names)
+    "I",           # import sorting
+    "UP",          # modern Python syntax
+    "B",           # bugbear: common bug patterns (e.g. mutable default arguments)
+    "SIM",         # simplifications
+    "NPY", "PD",   # numpy / pandas pitfalls (e.g. inplace=True)
+    "T20",         # bans print(): enforces "logging, not print"
+]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["T20"] # printing in a narrative notebook is fine
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# -ra: summarise skipped/failed tests; --strict-markers: typos in markers are errors.
+addopts = "-ra --strict-markers"

@@ -1,0 +1,24 @@
+# Hooks run on staged files at every `git commit`, and on all files in CI.
+# Update the pinned versions with: uv run pre-commit autoupdate
+repos:
+  # Generic file hygiene.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files # stops data files being committed by accident
+        args: ["--maxkb=1000"]
+        # Notebooks are committed with their outputs (charts) on purpose, so GitHub shows them.
+        exclude: ^notebooks/
+
+  # Lint (with safe auto-fixes) then format; ruff reads its settings from pyproject.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
