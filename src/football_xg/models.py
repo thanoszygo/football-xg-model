@@ -213,6 +213,35 @@ WITH_CONTEXT = LogisticSpec(
 FORMS: tuple[str, ...] = ("straight", "log", "quadratic", "cubic", "spline")
 
 
+def shape_summary(log_losses: pd.DataFrame, spec: "LogisticSpec") -> pd.DataFrame:
+    """Is each number of a spec in a good shape? One line per variable.
+
+    Args:
+        log_losses: Variables (index) x shapes (columns, from ``FORMS``): cross-validated
+            log loss of the spec with that variable in that shape.
+        spec: The spec being checked; its straight variables use "straight", its curved
+            ones "spline".
+
+    Returns:
+        ``in_our_model`` (the spec's shape), ``best_shape``, and how much worse than the best
+        our shape and a straight line are (``our_shape_extra_x1000``,
+        ``straight_line_extra_x1000``; log loss x 1000, 0 = the best shape).
+    """
+    current = {v: "straight" for v in spec.linear} | {v: "spline" for v in spec.curved}
+    extra = log_losses.sub(log_losses.min(axis=1), axis=0) * 1000
+    table = pd.DataFrame(
+        {
+            "in_our_model": pd.Series(current),
+            "best_shape": log_losses.idxmin(axis=1),
+            "our_shape_extra_x1000": pd.Series(
+                {v: extra.loc[v, shape] for v, shape in current.items()}
+            ),
+            "straight_line_extra_x1000": extra["straight"],
+        }
+    )
+    return table.loc[log_losses.index]
+
+
 def with_form(
     features: pd.DataFrame, spec: LogisticSpec, variable: str, form: str
 ) -> tuple[pd.DataFrame, LogisticSpec]:

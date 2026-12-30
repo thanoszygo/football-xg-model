@@ -24,6 +24,7 @@ from football_xg.models import (
     readable_term,
     reference_shot,
     select_variables,
+    shape_summary,
     significance_table,
     variable_columns,
     variance_inflation,
@@ -262,3 +263,17 @@ def test_with_context_extends_with_view(model_table: pd.DataFrame) -> None:
     table = add_model_columns(model_table).assign(score_difference=0, weak_foot=False)
     assert set(WITH_CONTEXT.columns) - set(WITH_VIEW.columns) == {"score_difference", "weak_foot"}
     make_logistic_model(WITH_CONTEXT).fit(table, table["is_goal"])
+
+
+def test_shape_summary_compares_our_shape_with_the_best() -> None:
+    spec = LogisticSpec(name="s", linear=("distance",), curved=("angle",))
+    log_losses = pd.DataFrame(
+        {"straight": [0.250, 0.252], "log": [0.251, 0.251], "spline": [0.2505, 0.250]},
+        index=["distance", "angle"],
+    )
+    table = shape_summary(log_losses, spec)
+
+    assert table["in_our_model"].tolist() == ["straight", "spline"]
+    assert table["best_shape"].tolist() == ["straight", "spline"]
+    assert table.loc["angle", "straight_line_extra_x1000"] == pytest.approx(2.0)
+    assert table["our_shape_extra_x1000"].tolist() == pytest.approx([0.0, 0.0])

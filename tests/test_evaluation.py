@@ -13,6 +13,8 @@ from football_xg.evaluation import (
     calibration_table,
     cross_validate,
     drop_one_scores,
+    feature_check,
+    goals_minus_xg_by_group,
     grouped_folds,
     holm_adjust,
     paired_bootstrap,
@@ -207,3 +209,29 @@ def test_score_folds_uses_validation_rows_only() -> None:
     assert table.index.tolist() == [1, 2] and table.index.name == "fold"
     assert table.loc[1, "log_loss"] == pytest.approx(-np.log(0.9))
     assert table.loc[2, "log_loss"] == pytest.approx(np.log(2))
+
+
+def test_goals_minus_xg_by_group_flags_only_the_mis_rated_group() -> None:
+    # Group a: 50% scored with xG 0.10 (clearly mis-rated); group b: 10% (rated right).
+    groups = pd.Series(["a"] * 400 + ["b"] * 400)
+    y = pd.Series([1] * 200 + [0] * 200 + [1] * 40 + [0] * 360)
+    table = goals_minus_xg_by_group(groups, y, np.full(800, 0.1))
+
+    assert table.loc["a", "goals_minus_xg_per_100"] == pytest.approx(40.0)
+    assert table.loc["b", "goals_minus_xg_per_100"] == pytest.approx(0.0)
+    assert table["mis_rated"].tolist() == [True, False]
+
+
+def test_feature_check_summarises_each_idea_in_one_line() -> None:
+    y = pd.Series([1] * 200 + [0] * 200 + [1] * 40 + [0] * 360)
+    ideas = {
+        "split": pd.Series(["a"] * 400 + ["b"] * 400),
+        "noise": pd.Series(["c", "d"] * 400).where(pd.Series(range(800)) % 7 != 0),
+    }
+    table = feature_check(ideas, y, np.full(800, 0.15))
+
+    assert table.loc["split", "biggest_gap_group"] == "a"
+    assert table.loc["split", "verdict"] == "mis-rated: test it"
+    # Missing groups are left out of the count of shots.
+    assert table.loc["noise", "shots"] < 400
+    assert table["goals_minus_xg_per_100"].dtype == float

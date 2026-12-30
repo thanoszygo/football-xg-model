@@ -9,12 +9,10 @@ from football_xg.eda import goal_rate_table, goals_vs_expected
 from football_xg.plots import (
     plot_bootstrap_differences,
     plot_dumbbell,
-    plot_form_comparison,
     plot_freeze_frame,
     plot_goal_rate,
     plot_goal_rate_dots,
     plot_goal_rate_lines,
-    plot_goals_minus_xg,
     plot_goals_vs_expected,
     plot_interaction_curves,
     plot_player_finishing,
@@ -367,35 +365,6 @@ def test_plot_interaction_curves_one_panel_per_model() -> None:
     assert [ax.get_title(loc="left") for ax in fig.axes] == ["A", "B"]
     assert "6 yd" in [t.get_text() for t in fig.axes[0].texts]
     plt.close(fig)
-
-
-def test_plot_form_comparison_names_the_best_form() -> None:
-    table = pd.DataFrame(
-        {"straight": [0.250, 0.248], "log": [0.247, 0.249], "spline": [0.2475, 0.2481]},
-        index=["distance", "angle"],
-    )
-
-    ax = plot_form_comparison(table)
-
-    texts = [t.get_text() for t in ax.texts]
-    assert "best: log" in texts and "best: straight" in texts
-    plt.close(ax.figure)
-
-
-def test_plot_goals_minus_xg_highlights_a_mis_rated_group() -> None:
-    groups = pd.Series(["a"] * 400 + ["b"] * 400)
-    y = pd.Series([1] * 200 + [0] * 200 + [1] * 40 + [0] * 360)
-    p = np.full(800, 0.1)
-
-    ax = plot_goals_minus_xg(groups, y, p)
-
-    labels = [t.get_text() for t in ax.get_yticklabels()]
-    assert labels == ["a  (n=400)", "b  (n=400)"]
-    # Group a (50% scored, xG 10%) is clearly mis-rated: blue; group b (10%) is not: grey.
-    dots = [c for c in ax.collections if len(c.get_facecolor())]
-    blue = [tuple(d.get_offsets()[0]) for d in dots if d.get_facecolor()[0][2] > 0.8]
-    assert blue == [(pytest.approx(40.0), 1.0)]
-    plt.close(ax.figure)
 
 
 def test_plot_slope_labels_every_model() -> None:

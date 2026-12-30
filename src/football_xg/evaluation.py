@@ -252,6 +252,82 @@ def holm_adjust(p_values: pd.Series) -> pd.Series:
     return pd.Series(adjusted, index=order.index).reindex(p_values.index)
 
 
+def goals_minus_xg_by_group(
+    groups: pd.Series, y: pd.Series, p: pd.Series | np.ndarray, z: float = 1.96
+) -> pd.DataFrame:
+    """Does a model already know about a feature? Goals minus xG per 100 shots, by group.
+
+    If the model already uses the information a feature carries, every group scores about
+    as many goals as its xG says. A group whose interval misses zero is one the model
+    mis-rates: the feature has something new to add. The interval comes from the binomial
+    variance of the predictions, ±z × √Σp(1−p), per 100 shots.
+
+    Example: 400 shots with xG 0.10 each should give 40 goals; 50 goals is +2.5 per 100 shots.
+
+    Args:
+        groups: The group of each shot (e.g. a band of the feature); missing = left out.
+        y: Goal (1) or not (0), aligned with ``groups``.
+        p: The model's xG for the same shots.
+        z: z-value of the interval.
+
+    Returns:
+        One row per group, in the groups' own order: ``shots``, ``goals``, ``xg``,
+        ``goals_minus_xg_per_100``, ``ci_low``, ``ci_high`` and ``mis_rated``.
+    """
+    frame = pd.DataFrame(
+        {
+            "group": groups.reset_index(drop=True),
+            "y": np.asarray(y, float),
+            "p": np.asarray(p, float),
+        }
+    )
+    frame["v"] = frame["p"] * (1 - frame["p"])
+    summary = frame.groupby("group", observed=True).agg(
+        shots=("y", "size"), goals=("y", "sum"), xg=("p", "sum"), v=("v", "sum")
+    )
+    gap = (summary["goals"] - summary["xg"]) / summary["shots"] * 100
+    half = z * np.sqrt(summary["v"]) / summary["shots"] * 100
+    table = summary[["shots", "goals", "xg"]].assign(
+        goals_minus_xg_per_100=gap, ci_low=gap - half, ci_high=gap + half
+    )
+    table["mis_rated"] = (table["ci_low"] > 0) | (table["ci_high"] < 0)
+    return table
+
+
+def feature_check(
+    ideas: dict[str, pd.Series], y: pd.Series, p: pd.Series | np.ndarray
+) -> pd.DataFrame:
+    """One line per idea: does the model mis-rate any of its groups, and where most?
+
+    Summarises ``goals_minus_xg_by_group`` for several candidate features at once, so the
+    decision "worth testing or not" fits in one small table.
+
+    Args:
+        ideas: Idea name -> the group of each shot (aligned with ``y``; missing = unknown).
+        y: Goal (1) or not (0).
+        p: The model's xG for the same shots.
+
+    Returns:
+        One row per idea: ``groups_mis_rated`` (e.g. "2 of 4"), ``biggest_gap_group``, its
+        ``shots``, ``goals_minus_xg_per_100``, ``ci_low``, ``ci_high``, and ``verdict``.
+    """
+    p = pd.Series(np.asarray(p, float), index=y.index)
+    rows = {}
+    for idea, groups in ideas.items():
+        known = groups.notna()
+        table = goals_minus_xg_by_group(groups[known], y[known], p[known])
+        worst = table["goals_minus_xg_per_100"].abs().idxmax()
+        mis_rated = int(table["mis_rated"].sum())
+        rows[idea] = {
+            "groups_mis_rated": f"{mis_rated} of {len(table)}",
+            "biggest_gap_group": worst,
+            **table.loc[worst, ["shots", "goals_minus_xg_per_100", "ci_low", "ci_high"]],
+            "verdict": "mis-rated: test it" if mis_rated else "already rated right",
+        }
+    numbers = {"goals_minus_xg_per_100": float, "ci_low": float, "ci_high": float}
+    return pd.DataFrame(rows).T.astype({"shots": int, **numbers})
+
+
 def drop_one_scores(
     make_model: Callable[[list[str] | None], ClassifierMixin],
     variables: list[str],

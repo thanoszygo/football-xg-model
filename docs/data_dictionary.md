@@ -90,7 +90,7 @@ earlier matches only. **Used** = in the final model (`models.WITH_CONTEXT`).
 | `gk_distance_to_shooter` | Yards from keeper to shooter | 05 | no: near-copy (VIF 142) |
 | `close_opponents` | Outfield opponents within 2 yards of the shooter | 05 | no |
 | `key_pass_height`, `key_pass_length` | Height and length of the key pass | 05 | no |
-| `weak_foot` | Foot shot with the foot the player uses for fewer passes | [06](../notebooks/06_beating_statsbomb_and_test_set.ipynb) | yes |
+| `weak_foot` | Foot shot with the foot the player uses for fewer passes | [06](../notebooks/06_new_ideas_and_test_set.ipynb) | yes |
 | `score_difference` | Shooting team's goals minus the opponent's, before the shot | 06 | yes |
 | `possession_seconds`, `possession_passes` | Time and passes from the start of the possession | 06 | no |
 | `dribble_before` | The shooter completed a dribble in the 5 seconds before | 06 | no |
