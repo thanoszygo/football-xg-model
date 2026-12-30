@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from football_xg.config import PATHS, PITCH, PROJECT_ROOT, PitchConfig
+from football_xg.config import PATHS, PITCH, PROJECT_ROOT, TOURNAMENT_PATHS, PitchConfig
 
 
 def test_goal_is_centred_on_pitch_width() -> None:
@@ -24,6 +24,11 @@ def test_project_root_is_repository_root() -> None:
 def test_paths_live_under_project_root() -> None:
     for path in (PATHS.raw_dir, PATHS.processed_dir, PATHS.figures_dir):
         assert path.is_relative_to(PROJECT_ROOT)
+
+
+def test_each_dataset_has_its_own_processed_folder_but_shares_raw() -> None:
+    assert TOURNAMENT_PATHS.processed_dir == PATHS.processed_dir / "tournaments"
+    assert TOURNAMENT_PATHS.raw_dir == PATHS.raw_dir
 
 
 @pytest.mark.parametrize(

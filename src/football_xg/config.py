@@ -65,6 +65,9 @@ class PathsConfig(_FrozenModel):
     """
 
     root: Path
+    # None = the 2015/16 leagues the model learns from; a name gives another dataset its own
+    # processed folder (data/processed/<name>), while the raw download cache stays shared.
+    dataset: str | None = None
 
     @property
     def raw_dir(self) -> Path:
@@ -83,8 +86,9 @@ class PathsConfig(_FrozenModel):
 
     @property
     def processed_dir(self) -> Path:
-        """Tables derived from the raw data."""
-        return self.root / "data" / "processed"
+        """Tables derived from the raw data, one folder per dataset."""
+        base = self.root / "data" / "processed"
+        return base if self.dataset is None else base / self.dataset
 
     @property
     def shots_path(self) -> Path:
@@ -113,8 +117,8 @@ class PathsConfig(_FrozenModel):
 
     @property
     def figures_dir(self) -> Path:
-        """Published figures referenced by the README."""
-        return self.root / "figures"
+        """README figures, made by scripts/make_figures.py (committed, unlike data/)."""
+        return self.root / "docs" / "figures"
 
 
 class Competition(_FrozenModel):
@@ -141,6 +145,22 @@ COMPETITIONS: tuple[Competition, ...] = (
     Competition(name="Serie A 2015/16", competition_id=12, season_id=27),
     Competition(name="Ligue 1 2015/16", competition_id=7, season_id=27),
 )
+
+# Men's international tournaments, used only as an outside test (notebook 06 §8): other
+# players, other years (2018-2024) and a different competition. Full tournaments only.
+TOURNAMENTS: tuple[Competition, ...] = (
+    Competition(name="World Cup 2018", competition_id=43, season_id=3),
+    Competition(name="Euro 2020", competition_id=55, season_id=43),
+    Competition(name="World Cup 2022", competition_id=43, season_id=106),
+    Competition(name="Euro 2024", competition_id=55, season_id=282),
+)
+TOURNAMENT_PATHS = PathsConfig(root=PROJECT_ROOT, dataset="tournaments")
+
+# The datasets the build scripts can build, by the name given on the command line.
+DATASETS: dict[str, tuple[tuple[Competition, ...], PathsConfig]] = {
+    "leagues": (COMPETITIONS, PATHS),
+    "tournaments": (TOURNAMENTS, TOURNAMENT_PATHS),
+}
 
 # In some Ligue 1 matches the events use a club's short name while the match list uses the
 # full one, so one club looked like two teams. Events are renamed to the match-list name.
